@@ -1,0 +1,52 @@
+# Lefthook configuration for shen-ui project
+# https://github.com/evilmartians/lefthook
+
+pre-commit:
+  parallel: true
+  commands:
+    # Lint and format TypeScript/JavaScript files
+    lint:
+      glob: "*.{js,jsx,ts,tsx}"
+      run: bunx biome check --write {staged_files}
+      stage_fixed: true
+    
+    # Type check TypeScript files
+    type-check:
+      glob: "*.{ts,tsx}"
+      run: bunx tsc --noEmit
+    
+    # Check for secrets and sensitive information
+    secrets:
+      run: |
+        if command -v gitleaks >/dev/null 2>&1; then
+          gitleaks detect --staged --verbose
+        else
+          echo "⚠️  gitleaks not installed, skipping secrets check"
+          echo "   Install with: brew install gitleaks"
+        fi
+
+pre-push:
+  commands:
+    # Run type check before push
+    type-check:
+      run: bunx tsc --noEmit
+    
+    # Run linting before push
+    lint:
+      run: bunx biome check .
+    
+    # Build check to ensure project builds successfully
+    build:
+      run: bun run build
+
+commit-msg:
+  commands:
+    # Validate commit message format (conventional commits)
+    commitlint:
+      run: |
+        if command -v commitlint >/dev/null 2>&1; then
+          commitlint --edit
+        else
+          echo "✅ Commit message validation skipped (commitlint not installed)"
+          echo "   Install with: bun add -d @commitlint/cli @commitlint/config-conventional"
+        fi
